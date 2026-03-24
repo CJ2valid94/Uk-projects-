@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Budget Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #f0efeb;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b67;
+      --border: rgba(0,0,0,0.12);
+      --border-hover: rgba(0,0,0,0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a27;
+        --bg-tertiary: #141412;
+        --text-primary: #f0efe9;
+        --text-secondary: #9a9994;
+        --border: rgba(255,255,255,0.12);
+        --border-hover: rgba(255,255,255,0.25);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 780px; margin: 0 auto; }
+
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 1.5rem; }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .metric { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem; }
+    .metric-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+    .metric-value { font-size: 22px; font-weight: 500; }
+    .metric-value.positive { color: #1D9E75; }
+    .metric-value.negative { color: #E24B4A; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+    .tab { padding: 6px 14px; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary); }
+    .tab.active { background: var(--bg-secondary); color: var(--text-primary); font-weight: 500; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .section { background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    .section-title { font-size: 15px; font-weight: 500; margin-bottom: 1rem; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr 120px 100px auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .form-row input, .form-row select { width: 100%; height: 36px; padding: 0 10px; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: 14px; }
+    .form-row input:focus, .form-row select:focus { outline: none; border-color: #378ADD; }
+
+    .type-toggle { display: flex; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); overflow: hidden; height: 36px; }
+    .type-btn { flex: 1; border: none; background: transparent; font-size: 13px; cursor: pointer; color: var(--text-secondary); padding: 0 10px; }
+    .type-btn.active-income { background: #EAF3DE; color: #3B6D11; font-weight: 500; }
+    .type-btn.active-expense { background: #FCEBEB; color: #A32D2D; font-weight: 500; }
+
+    .add-btn { height: 36px; padding: 0 16px; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font-size: 14px; cursor: pointer; white-space: nowrap; }
+    .add-btn:hover { background: var(--bg-secondary); }
+
+    .tx-header { display: grid; grid-template-columns: 1fr 120px 100px 90px 36px; gap: 8px; padding: 6px 0; border-bottom: 0.5px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+    .tx-row { display: grid; grid-template-columns: 1fr 120px 100px 90px 36px; gap: 8px; padding: 10px 0; border-bottom: 0.5px solid var(--border); font-size: 14px; align-items: center; }
+    .tx-row:last-child { border-bottom: none; }
+
+    .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: var(--radius-md); }
+    .badge-income { background: #EAF3DE; color: #3B6D11; }
+    .badge-expense { background: #FCEBEB; color: #A32D2D; }
+
+    .del-btn { width: 28px; height: 28px; border: 0.5px solid var(--border); border-radius: var(--radius-md); background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+    .del-btn:hover { background: var(--bg-secondary); color: #E24B4A; }
+
+    .budget-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+    .budget-row input, .budget-row select { width: 100%; height: 36px; padding: 0 10px; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); background: var(--bg-primary); color: var(--text-primary); font-size: 14px; }
+
+    .budget-item { margin-bottom: 14px; }
+    .budget-item-header { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .progress-bar-wrap { background: var(--bg-secondary); border-radius: 99px; height: 8px; overflow: hidden; }
+    .progress-bar { height: 8px; border-radius: 99px; transition: width 0.3s; }
+
+    .chart-wrap { position: relative; width: 100%; height: 260px; }
+    #pie-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--text-secondary); }
+
+    .empty { text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 14px; }
+
+    @media (max-width: 600px) {
+      .metrics { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr 1fr; }
+      .form-row > *:nth-child(3), .form-row > *:nth-child(4) { grid-column: span 1; }
+      .form-row > *:nth-child(5) { grid-column: span 2; }
+      .tx-header, .tx-row { grid-template-columns: 1fr 80px 80px 28px; }
+      .tx-header span:nth-child(3), .tx-row span:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Budget tracker</h1>
+
+  <div class="metrics" id="metrics"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('log')">Log transaction</button>
+    <button class="tab" onclick="switchTab('budgets')">Budgets</button>
+    <button class="tab" onclick="switchTab('charts')">Charts</button>
+  </div>
+
+  <div class="view active" id="view-log">
+    <div class="section">
+      <div class="section-title">Add transaction</div>
+      <div class="form-row">
+        <input type="text" id="tx-desc" placeholder="Description" />
+        <select id="tx-cat">
+          <option>Housing</option><option>Food</option><option>Transport</option>
+          <option>Entertainment</option><option>Health</option><option>Education</option>
+          <option>Savings</option><option>Income</option><option>Other</option>
+        </select>
+        <input type="number" id="tx-amount" placeholder="Amount" min="0" step="0.01" />
+        <div class="type-toggle">
+          <button class="type-btn active-income" id="btn-income" onclick="setType('income')">Income</button>
+          <button class="type-btn" id="btn-expense" onclick="setType('expense')">Expense</button>
+        </div>
+        <button class="add-btn" onclick="addTx()">+ Add</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Transactions</div>
+      <div id="tx-list"></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-budgets">
+    <div class="section">
+      <div class="section-title">Set monthly budget</div>
+      <div class="budget-row">
+        <select id="b-cat">
+          <option>Housing</option><option>Food</option><option>Transport</option>
+          <option>Entertainment</option><option>Health</option><option>Education</option>
+          <option>Savings</option><option>Other</option>
+        </select>
+        <input type="number" id="b-amount" placeholder="Budget limit ($)" min="0" />
+        <button class="add-btn" onclick="addBudget()">Set budget</button>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">Budget vs spending</div>
+      <div id="budget-list"></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-charts">
+    <div class="section">
+      <div class="section-title">Spending by category</div>
+      <div class="chart-wrap"><canvas id="pie-chart"></canvas></div>
+      <div id="pie-legend"></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Income vs expenses</div>
+      <div class="chart-wrap"><canvas id="bar-chart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+  let txType = 'income';
+  let nextId = 1;
+  let pieChart = null, barChart = null;
+
+  const CAT_COLORS = {
+    Housing: '#378ADD', Food: '#1D9E75', Transport: '#BA7517', Entertainment: '#D4537E',
+    Health: '#D85A30', Education: '#7F77DD', Savings: '#639922', Income: '#1D9E75', Other: '#888780'
+  };
+
+  function load(key, def) {
+    try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+  }
+
+  let transactions = load('bt_transactions', []);
+  let budgets = load('bt_budgets', { Housing: 600, Food: 200, Transport: 60, Entertainment: 50 });
+  nextId = load('bt_nextId', 1);
+
+  function persist() {
+    save('bt_transactions', transactions);
+    save('bt_budgets', budgets);
+    save('bt_nextId', nextId);
+  }
+
+  function setType(t) {
+    txType = t;
+    document.getElementById('btn-income').className = 'type-btn' + (t === 'income' ? ' active-income' : '');
+    document.getElementById('btn-expense').className = 'type-btn' + (t === 'expense' ? ' active-expense' : '');
+  }
+
+  function fmt(n) { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+  function addTx() {
+    const desc = document.getElementById('tx-desc').value.trim();
+    const cat = document.getElementById('tx-cat').value;
+    const amount = parseFloat(document.getElementById('tx-amount').value);
+    if (!desc || isNaN(amount) || amount <= 0) return;
+    transactions.push({ id: nextId++, desc, cat, amount, type: txType });
+    document.getElementById('tx-desc').value = '';
+    document.getElementById('tx-amount').value = '';
+    persist();
+    render();
+  }
+
+  function delTx(id) {
+    transactions = transactions.filter(t => t.id !== id);
+    persist();
+    render();
+  }
+
+  function addBudget() {
+    const cat = document.getElementById('b-cat').value;
+    const amt = parseFloat(document.getElementById('b-amount').value);
+    if (isNaN(amt) || amt <= 0) return;
+    budgets[cat] = amt;
+    document.getElementById('b-amount').value = '';
+    persist();
+    render();
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.className = 'tab' + (['log', 'budgets', 'charts'][i] === name ? ' active' : '');
+    });
+    document.querySelectorAll('.view').forEach(v => v.className = 'view');
+    document.getElementById('view-' + name).className = 'view active';
+    if (name === 'charts') renderCharts();
+  }
+
+  function getStats() {
+    const income = transactions.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
+    const expense = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+    return { income, expense, balance: income - expense };
+  }
+
+  function renderMetrics() {
+    const { income, expense, balance } = getStats();
+    document.getElementById('metrics').innerHTML = `
+      <div class="metric"><div class="metric-label">Balance</div><div class="metric-value ${balance >= 0 ? 'positive' : 'negative'}">${fmt(balance)}</div></div>
+      <div class="metric"><div class="metric-label">Total income</div><div class="metric-value positive">${fmt(income)}</div></div>
+      <div class="metric"><div class="metric-label">Total expenses</div><div class="metric-value negative">${fmt(expense)}</div></div>
+    `;
+  }
+
+  function renderTxList() {
+    const el = document.getElementById('tx-list');
+    if (!transactions.length) { el.innerHTML = '<div class="empty">No transactions yet — add one above</div>'; return; }
+    const sorted = [...transactions].reverse();
+    el.innerHTML = `<div class="tx-header"><span>Description</span><span>Category</span><span>Amount</span><span>Type</span><span></span></div>` +
+      sorted.map(t => `
+        <div class="tx-row">
+          <span>${t.desc}</span>
+          <span style="color:var(--text-secondary)">${t.cat}</span>
+          <span style="font-weight:500;color:${t.type === 'income' ? '#1D9E75' : '#E24B4A'}">${t.type === 'income' ? '+' : '-'}${fmt(t.amount)}</span>
+          <span><span class="badge badge-${t.type}">${t.type}</span></span>
+          <button class="del-btn" onclick="delTx(${t.id})">×</button>
+        </div>`).join('');
+  }
+
+  function renderBudgets() {
+    const el = document.getElementById('budget-list');
+    const spent = {};
+    transactions.filter(t => t.type === 'expense').forEach(t => { spent[t.cat] = (spent[t.cat] || 0) + t.amount; });
+    const items = Object.keys(budgets);
+    if (!items.length) { el.innerHTML = '<div class="empty">No budgets set yet</div>'; return; }
+    el.innerHTML = items.map(cat => {
+      const limit = budgets[cat];
+      const used = spent[cat] || 0;
+      const pct = Math.min(100, Math.round((used / limit) * 100));
+      const over = used > limit;
+      const color = over ? '#E24B4A' : pct > 80 ? '#EF9F27' : '#1D9E75';
+      return `<div class="budget-item">
+        <div class="budget-item-header">
+          <span style="font-weight:500">${cat}</span>
+          <span style="color:${over ? '#E24B4A' : 'var(--text-secondary)'}">
+            ${fmt(used)} / ${fmt(limit)} ${over ? '⚠ over budget' : '(' + pct + '%)'}
+          </span>
+        </div>
+        <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%;background:${color}"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderCharts() {
+    const spent = {};
+    transactions.filter(t => t.type === 'expense').forEach(t => { spent[t.cat] = (spent[t.cat] || 0) + t.amount; });
+    const cats = Object.keys(spent).filter(c => spent[c] > 0);
+    const vals = cats.map(c => parseFloat(spent[c].toFixed(2)));
+    const colors = cats.map(c => CAT_COLORS[c] || '#888780');
+
+    if (pieChart) pieChart.destroy();
+    pieChart = new Chart(document.getElementById('pie-chart'), {
+      type: 'doughnut',
+      data: { labels: cats, datasets: [{ data: vals, backgroundColor: colors, borderWidth: 2, borderColor: '#fff' }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + fmt(ctx.raw) } } }
+      }
+    });
+
+    const total = vals.reduce((a, b) => a + b, 0);
+    document.getElementById('pie-legend').innerHTML = cats.map((c, i) =>
+      `<span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:${colors[i]}"></span>${c} ${total > 0 ? Math.round(vals[i] / total * 100) + '%' : ''}</span>`
+    ).join('');
+
+    const { income, expense } = getStats();
+    if (barChart) barChart.destroy();
+    barChart = new Chart(document.getElementById('bar-chart'), {
+      type: 'bar',
+      data: {
+        labels: ['This month'],
+        datasets: [
+          { label: 'Income', data: [parseFloat(income.toFixed(2))], backgroundColor: '#1D9E75' },
+          { label: 'Expenses', data: [parseFloat(expense.toFixed(2))], backgroundColor: '#E24B4A' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { callback: v => '$' + v } } }
+      }
+    });
+  }
+
+  function render() {
+    renderMetrics();
+    renderTxList();
+    renderBudgets();
+    if (document.getElementById('view-charts').classList.contains('active')) renderCharts();
+  }
+
+  render();
+</script>
+</body>
+</html>
