@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Room Reservation</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-tertiary: #f0efeb;
+      --text-primary: #1a1a18;
+      --text-secondary: #6b6b67;
+      --border: rgba(0,0,0,0.12);
+      --border-hover: rgba(0,0,0,0.25);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a27;
+        --bg-tertiary: #141412;
+        --text-primary: #f0efe9;
+        --text-secondary: #9a9994;
+        --border: rgba(255,255,255,0.12);
+        --border-hover: rgba(255,255,255,0.25);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container { max-width: 860px; margin: 0 auto; }
+    h1 { font-size: 22px; font-weight: 500; margin-bottom: 1.5rem; }
+
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+    .metric { background: var(--bg-secondary); border-radius: var(--radius-md); padding: 1rem; }
+    .metric-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+    .metric-value { font-size: 22px; font-weight: 500; }
+
+    .tabs { display: flex; gap: 4px; margin-bottom: 1rem; }
+    .tab { padding: 6px 14px; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); font-size: 13px; cursor: pointer; background: transparent; color: var(--text-secondary); }
+    .tab.active { background: var(--bg-secondary); color: var(--text-primary); font-weight: 500; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .section { background: var(--bg-primary); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+    .section-title { font-size: 15px; font-weight: 500; margin-bottom: 1rem; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+    .form-grid label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+    .form-grid input, .form-grid select {
+      width: 100%; height: 36px; padding: 0 10px;
+      border: 0.5px solid var(--border-hover); border-radius: var(--radius-md);
+      background: var(--bg-primary); color: var(--text-primary); font-size: 14px;
+    }
+    .form-grid input:focus, .form-grid select:focus { outline: none; border-color: #378ADD; }
+
+    .btn { height: 36px; padding: 0 16px; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); background: transparent; color: var(--text-primary); font-size: 14px; cursor: pointer; white-space: nowrap; }
+    .btn:hover { background: var(--bg-secondary); }
+    .btn.primary { background: #185FA5; color: #E6F1FB; border-color: #185FA5; }
+    .btn.primary:hover { background: #0C447C; }
+
+    .conf-box { border-radius: var(--radius-lg); padding: 1.25rem; text-align: center; margin-bottom: 1rem; display: none; background: var(--bg-secondary); }
+    .conf-box.show { display: block; }
+    .conf-box.error { background: #FCEBEB; }
+    .conf-id { font-size: 20px; font-weight: 500; margin: 8px 0; }
+    .conf-detail { font-size: 13px; color: var(--text-secondary); margin: 4px 0; }
+
+    .legend { font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; display: flex; gap: 16px; align-items: center; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+    .grid-wrap { overflow-x: auto; }
+    .room-grid { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+    .room-grid th { padding: 8px 10px; text-align: left; font-weight: 500; color: var(--text-secondary); border-bottom: 0.5px solid var(--border); white-space: nowrap; }
+    .room-grid td { padding: 6px 8px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+    .room-grid tr:last-child td { border-bottom: none; }
+
+    .slot { display: inline-block; padding: 3px 9px; border-radius: var(--radius-md); font-size: 12px; font-weight: 500; cursor: pointer; border: 0.5px solid transparent; margin: 2px; }
+    .slot.free { background: #EAF3DE; color: #3B6D11; border-color: #97C459; }
+    .slot.free:hover { background: #C0DD97; }
+    .slot.booked { background: #FCEBEB; color: #A32D2D; border-color: #F09595; cursor: default; }
+    .slot.mine { background: #E6F1FB; color: #0C447C; border-color: #85B7EB; }
+    .slot.mine:hover { background: #B5D4F4; }
+
+    .badge-cap { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: var(--radius-md); background: var(--bg-secondary); color: var(--text-secondary); margin-left: 6px; }
+
+    .my-header { display: grid; grid-template-columns: 80px 1fr 1fr 90px 80px; gap: 8px; padding: 6px 0; border-bottom: 0.5px solid var(--border); font-size: 12px; color: var(--text-secondary); }
+    .my-row { display: grid; grid-template-columns: 80px 1fr 1fr 90px 80px; gap: 8px; padding: 10px 0; border-bottom: 0.5px solid var(--border); align-items: center; font-size: 14px; }
+    .my-row:last-child { border-bottom: none; }
+
+    .cancel-btn { height: 28px; padding: 0 10px; border: 0.5px solid var(--border-hover); border-radius: var(--radius-md); background: transparent; color: #A32D2D; font-size: 12px; cursor: pointer; }
+    .cancel-btn:hover { background: #FCEBEB; }
+
+    .empty { text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 14px; }
+
+    @media (max-width: 640px) {
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .form-grid > *:last-child { grid-column: span 2; }
+      .my-header, .my-row { grid-template-columns: 70px 1fr 80px auto; }
+      .my-header span:nth-child(3), .my-row span:nth-child(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Study room reservation</h1>
+
+  <div class="metrics" id="metrics"></div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('book')">Book a room</button>
+    <button class="tab" onclick="switchTab('my')">My reservations</button>
+  </div>
+
+  <div class="view active" id="view-book">
+    <div class="section">
+      <div class="section-title">New reservation</div>
+      <div class="form-grid">
+        <div><label>Your name</label><input id="f-name" type="text" placeholder="e.g. Christian King" /></div>
+        <div><label>Date</label><input id="f-date" type="date" /></div>
+        <div><label>Room</label>
+          <select id="f-room">
+            <option value="A101">A101 — 4 seats</option>
+            <option value="A102">A102 — 6 seats</option>
+            <option value="B201">B201 — 8 seats</option>
+            <option value="B202">B202 — 4 seats</option>
+            <option value="C301">C301 — 10 seats</option>
+          </select>
+        </div>
+        <div><label>Time slot</label>
+          <select id="f-slot">
+            <option>8:00 AM – 10:00 AM</option>
+            <option>10:00 AM – 12:00 PM</option>
+            <option>12:00 PM – 2:00 PM</option>
+            <option>2:00 PM – 4:00 PM</option>
+            <option>4:00 PM – 6:00 PM</option>
+            <option>6:00 PM – 8:00 PM</option>
+          </select>
+        </div>
+        <div><label>&nbsp;</label><button class="btn primary" onclick="makeBooking()">Reserve</button></div>
+      </div>
+    </div>
+
+    <div class="conf-box" id="conf-box">
+      <div style="font-size:13px;color:var(--text-secondary)" id="conf-label">Booking confirmed</div>
+      <div class="conf-id" id="conf-id"></div>
+      <div class="conf-detail" id="conf-detail"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Availability</div>
+      <div class="legend">
+        <span><span class="dot" style="background:#639922"></span>Free — click to select</span>
+        <span><span class="dot" style="background:#378ADD"></span>Your booking — click to cancel</span>
+        <span><span class="dot" style="background:#E24B4A"></span>Taken</span>
+      </div>
+      <div id="date-label" style="font-size:13px;color:var(--text-secondary);margin-bottom:12px"></div>
+      <div class="grid-wrap"><table class="room-grid" id="avail-grid"></table></div>
+    </div>
+  </div>
+
+  <div class="view" id="view-my">
+    <div class="section">
+      <div class="section-title">My reservations</div>
+      <div id="my-list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const ROOMS = [
+    { id: 'A101', cap: 4 }, { id: 'A102', cap: 6 },
+    { id: 'B201', cap: 8 }, { id: 'B202', cap: 4 }, { id: 'C301', cap: 10 }
+  ];
+  const SLOTS = [
+    '8:00 AM – 10:00 AM', '10:00 AM – 12:00 PM', '12:00 PM – 2:00 PM',
+    '2:00 PM – 4:00 PM', '4:00 PM – 6:00 PM', '6:00 PM – 8:00 PM'
+  ];
+  const SHORT = ['8–10a', '10a–12p', '12–2p', '2–4p', '4–6p', '6–8p'];
+
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('f-date').value = today;
+  document.getElementById('f-date').min = today;
+
+  function load(key, def) { try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; } }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} }
+
+  let bookings = load('srr_bookings', []);
+  let nextId = load('srr_nextId', 1001);
+
+  function persist() { save('srr_bookings', bookings); save('srr_nextId', nextId); }
+
+  function isConflict(date, room, slot, excludeId) {
+    return bookings.some(b => b.id !== excludeId && b.date === date && b.room === room && b.slot === slot);
+  }
+
+  function fmtDate(d) {
+    const [y, m, day] = d.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return months[+m - 1] + ' ' + +day + ', ' + y;
+  }
+
+  function makeBooking() {
+    const name = document.getElementById('f-name').value.trim();
+    const date = document.getElementById('f-date').value;
+    const room = document.getElementById('f-room').value;
+    const slot = document.getElementById('f-slot').value;
+    const box = document.getElementById('conf-box');
+
+    if (!name) { document.getElementById('f-name').focus(); return; }
+    if (!date) { document.getElementById('f-date').focus(); return; }
+
+    if (isConflict(date, room, slot, null)) {
+      box.className = 'conf-box show error';
+      document.getElementById('conf-label').textContent = 'Conflict detected';
+      document.getElementById('conf-id').style.color = '#A32D2D';
+      document.getElementById('conf-id').textContent = 'Room unavailable';
+      document.getElementById('conf-detail').textContent = room + ' is already booked for ' + slot + ' on ' + fmtDate(date) + '.';
+      return;
+    }
+
+    const id = 'SR-' + nextId++;
+    bookings.push({ id, name, date, room, slot, mine: true });
+    persist();
+
+    box.className = 'conf-box show';
+    document.getElementById('conf-label').textContent = 'Booking confirmed';
+    document.getElementById('conf-id').style.color = '#185FA5';
+    document.getElementById('conf-id').textContent = id;
+    document.getElementById('conf-detail').textContent = room + '  ·  ' + slot + '  ·  ' + fmtDate(date);
+    render();
+  }
+
+  function cancelBooking(id) {
+    bookings = bookings.filter(b => b.id !== id);
+    persist();
+    render();
+  }
+
+  function quickBook(room, slot) {
+    document.getElementById('f-room').value = room;
+    document.getElementById('f-slot').value = slot;
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.className = 'tab' + (['book', 'my'][i] === name ? ' active' : '');
+    });
+    document.querySelectorAll('.view').forEach(v => v.className = 'view');
+    document.getElementById('view-' + name).className = 'view active';
+  }
+
+  function renderMetrics() {
+    const date = document.getElementById('f-date').value || today;
+    const todayBooked = bookings.filter(b => b.date === date).length;
+    const totalSlots = ROOMS.length * SLOTS.length;
+    const myCount = bookings.filter(b => b.mine).length;
+    document.getElementById('metrics').innerHTML = `
+      <div class="metric"><div class="metric-label">Available today</div><div class="metric-value">${totalSlots - todayBooked} / ${totalSlots}</div></div>
+      <div class="metric"><div class="metric-label">Rooms</div><div class="metric-value">${ROOMS.length}</div></div>
+      <div class="metric"><div class="metric-label">My bookings</div><div class="metric-value">${myCount}</div></div>
+    `;
+  }
+
+  function renderGrid() {
+    const date = document.getElementById('f-date').value || today;
+    document.getElementById('date-label').textContent = fmtDate(date);
+    const headers = SHORT.map(s => `<th>${s}</th>`).join('');
+    const rows = ROOMS.map(room => {
+      const cells = SLOTS.map((slot, i) => {
+        const b = bookings.find(bk => bk.date === date && bk.room === room.id && bk.slot === slot);
+        if (!b) return `<td><span class="slot free" onclick="quickBook('${room.id}','${slot}')" title="Click to select">${SHORT[i]}</span></td>`;
+        if (b.mine) return `<td><span class="slot mine" onclick="cancelBooking('${b.id}')" title="Your booking — click to cancel">${SHORT[i]}</span></td>`;
+        return `<td><span class="slot booked" title="Booked by ${b.name}">${SHORT[i]}</span></td>`;
+      }).join('');
+      return `<tr><td style="font-weight:500;white-space:nowrap">${room.id}<span class="badge-cap">${room.cap} seats</span></td>${cells}</tr>`;
+    }).join('');
+    document.getElementById('avail-grid').innerHTML =
+      `<thead><tr><th>Room</th>${headers}</tr></thead><tbody>${rows}</tbody>`;
+  }
+
+  function renderMyList() {
+    const mine = bookings.filter(b => b.mine).sort((a, b) => a.date.localeCompare(b.date));
+    const el = document.getElementById('my-list');
+    if (!mine.length) { el.innerHTML = '<div class="empty">No reservations yet — book a room above</div>'; return; }
+    el.innerHTML =
+      `<div class="my-header"><span>Room</span><span>Date</span><span>Time</span><span>Conf. #</span><span></span></div>` +
+      mine.map(b => `
+        <div class="my-row">
+          <span style="font-weight:500">${b.room}</span>
+          <span style="color:var(--text-secondary)">${fmtDate(b.date)}</span>
+          <span style="color:var(--text-secondary);font-size:13px">${b.slot}</span>
+          <span style="color:#185FA5;font-size:13px">${b.id}</span>
+          <button class="cancel-btn" onclick="cancelBooking('${b.id}')">Cancel</button>
+        </div>`).join('');
+  }
+
+  function render() {
+    renderMetrics();
+    renderGrid();
+    renderMyList();
+  }
+
+  document.getElementById('f-date').addEventListener('change', render);
+  render();
+</script>
+</body>
+</html>
