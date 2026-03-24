@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UK Campus Events</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f5f0;
+      --surface: #ffffff;
+      --surface2: #f0ede6;
+      --text: #1a1714;
+      --muted: #7a756e;
+      --border: rgba(0,0,0,0.1);
+      --border-hover: rgba(0,0,0,0.22);
+      --blue: #1a4fa0;
+      --blue-bg: #e8eef8;
+      --blue-text: #0f3070;
+      --green: #2d6a3f;
+      --green-bg: #e4f0e8;
+      --green-border: #8ec49d;
+      --radius: 10px;
+      --radius-lg: 16px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111010;
+        --surface: #1c1b1a;
+        --surface2: #242322;
+        --text: #f0ede6;
+        --muted: #8a857e;
+        --border: rgba(255,255,255,0.1);
+        --border-hover: rgba(255,255,255,0.22);
+        --blue-bg: #0f2040;
+        --blue-text: #7aabee;
+        --green-bg: #0f2a18;
+        --green-border: #2d6a3f;
+      }
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .logo { font-family: 'DM Serif Display', serif; font-size: 20px; color: var(--text); }
+    .logo span { color: var(--blue); }
+    .live-dot {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--muted);
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      border-radius: 99px;
+    }
+    .live-dot::before {
+      content: '';
+      width: 6px; height: 6px; border-radius: 50%;
+      background: #2d9e4f;
+      animation: blink 2s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .header-right { margin-left: auto; }
+    .refresh-btn {
+      height: 34px; padding: 0 14px;
+      border: 1px solid var(--border-hover); border-radius: var(--radius);
+      background: transparent; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer;
+    }
+    .refresh-btn:hover { background: var(--surface2); }
+
+    .status-wrap { padding: 1.25rem 2rem 0; }
+    .status {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; color: var(--muted);
+      padding: 9px 14px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    }
+    .spinner {
+      width: 13px; height: 13px;
+      border: 2px solid var(--border-hover); border-top-color: var(--blue);
+      border-radius: 50%; animation: spin .7s linear infinite; flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .metrics {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 12px; padding: 1.25rem 2rem;
+    }
+    .metric {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1rem 1.25rem;
+    }
+    .metric-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .3px; }
+    .metric-value { font-family: 'DM Serif Display', serif; font-size: 26px; }
+
+    .controls { padding: 0 2rem 1rem; display: flex; gap: 10px; flex-wrap: wrap; }
+    .search-wrap { flex: 1; min-width: 200px; position: relative; }
+    .search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+    .search-wrap input {
+      width: 100%; height: 40px; padding: 0 12px 0 38px;
+      border: 1px solid var(--border-hover); border-radius: var(--radius);
+      background: var(--surface); color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 14px;
+    }
+    .search-wrap input:focus { outline: none; border-color: var(--blue); }
+    .search-wrap input::placeholder { color: var(--muted); }
+    select {
+      height: 40px; padding: 0 12px;
+      border: 1px solid var(--border-hover); border-radius: var(--radius);
+      background: var(--surface); color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer;
+    }
+    select:focus { outline: none; border-color: var(--blue); }
+
+    .tabs {
+      padding: 0 2rem; display: flex; gap: 4px;
+      border-bottom: 1px solid var(--border); margin-bottom: 1.5rem;
+    }
+    .tab {
+      padding: 10px 18px; font-family: 'DM Sans', sans-serif; font-size: 14px;
+      cursor: pointer; background: transparent; border: none; color: var(--muted);
+      border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s;
+    }
+    .tab.active { color: var(--text); border-bottom-color: var(--blue); font-weight: 500; }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; padding: 0 2rem 2rem; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 1.1rem 1.25rem;
+      display: flex; flex-direction: column; gap: 10px;
+      transition: border-color .15s, transform .15s;
+      animation: fadeUp .3s ease both;
+    }
+    .card:hover { border-color: var(--border-hover); transform: translateY(-2px); }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .card-title { font-size: 14px; font-weight: 500; line-height: 1.45; }
+    .card-title a { color: inherit; text-decoration: none; }
+    .card-title a:hover { color: var(--blue); }
+
+    .date-pill {
+      font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 99px;
+      background: var(--blue-bg); color: var(--blue-text); white-space: nowrap; flex-shrink: 0;
+    }
+    .date-pill.past { background: var(--surface2); color: var(--muted); }
+
+    .card-meta { display: flex; flex-direction: column; gap: 4px; }
+    .card-meta span { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+
+    .card-desc {
+      font-size: 13px; color: var(--muted); line-height: 1.55;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+    .card-label { font-size: 12px; color: var(--muted); }
+
+    .rsvp-btn {
+      height: 30px; padding: 0 14px; border-radius: var(--radius);
+      font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
+      cursor: pointer; border: 1px solid var(--border-hover);
+      background: transparent; color: var(--text); transition: background .15s;
+    }
+    .rsvp-btn:hover { background: var(--surface2); }
+    .rsvp-btn.on { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+
+    .skel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); height: 170px;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
+
+    .empty { grid-column: 1/-1; text-align: center; padding: 4rem; color: var(--muted); font-size: 15px; }
+
+    .sync-wrap { padding: 0 2rem 2rem; max-width: 620px; }
+    .sync-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 14px; }
+    .sync-title { font-family: 'DM Serif Display', serif; font-size: 18px; margin-bottom: .75rem; }
+    .sync-desc { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 1rem; }
+    .ical-box {
+      font-family: monospace; font-size: 12px;
+      background: var(--surface2); color: var(--text);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px 14px; word-break: break-all; margin-bottom: 10px;
+    }
+    .copy-btn {
+      height: 34px; padding: 0 16px;
+      border: 1px solid var(--border-hover); border-radius: var(--radius);
+      background: transparent; color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--surface2); }
+    .sync-steps { font-size: 14px; color: var(--muted); line-height: 2; }
+    .sync-steps strong { color: var(--text); }
+
+    @media (max-width: 640px) {
+      header { padding: 0 1rem; }
+      .metrics { grid-template-columns: 1fr 1fr; padding: 1rem; }
+      .controls, .status-wrap, .tabs, .grid, .sync-wrap { padding-left: 1rem; padding-right: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">UK <span>Events</span></div>
+  <div class="live-dot">Live · UKSAB</div>
+  <div class="header-right">
+    <button class="refresh-btn" onclick="load(true)">↻ Refresh</button>
+  </div>
+</header>
+
+<div class="status-wrap">
+  <div class="status" id="status">
+    <div class="spinner"></div>
+    <span>Connecting to Cloudflare Worker…</span>
+  </div>
+</div>
+
+<div class="metrics" id="metrics">
+  <div class="metric"><div class="metric-label">Total events</div><div class="metric-value">—</div></div>
+  <div class="metric"><div class="metric-label">Upcoming</div><div class="metric-value">—</div></div>
+  <div class="metric"><div class="metric-label">This week</div><div class="metric-value">—</div></div>
+  <div class="metric"><div class="metric-label">My RSVPs</div><div class="metric-value">0</div></div>
+</div>
+
+<div class="controls">
+  <div class="search-wrap">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input id="q" type="text" placeholder="Search events…" oninput="render()" />
+  </div>
+  <select id="sort" onchange="render()">
+    <option value="date">Sort: date</option>
+    <option value="name">Sort: name</option>
+  </select>
+  <select id="when" onchange="render()">
+    <option value="upcoming">Upcoming</option>
+    <option value="week">This week</option>
+    <option value="all">All events</option>
+  </select>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="tab('browse')">Browse</button>
+  <button class="tab" onclick="tab('rsvps')">My RSVPs</button>
+  <button class="tab" onclick="tab('sync')">Sync calendar</button>
+</div>
+
+<div class="view active" id="view-browse">
+  <div class="grid" id="grid">
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+    <div class="skel"></div><div class="skel"></div><div class="skel"></div>
+  </div>
+</div>
+
+<div class="view" id="view-rsvps">
+  <div class="grid" id="rsvp-grid">
+    <div class="empty">No RSVPs yet — browse events and hit RSVP</div>
+  </div>
+</div>
+
+<div class="view" id="view-sync">
+  <div class="sync-wrap">
+    <div class="sync-card">
+      <div class="sync-title">Subscribe to UKSAB calendar</div>
+      <p class="sync-desc">Add this iCal link to any calendar app and events will sync automatically every day.</p>
+      <div class="ical-box" id="ical-url">https://calendar.google.com/calendar/ical/uksab.org_4d9g70mb4f9k61n0dlqa4ada68%40group.calendar.google.com/public/basic.ics</div>
+      <button class="copy-btn" onclick="copyIcal()">Copy link</button>
+    </div>
+    <div class="sync-card">
+      <div class="sync-title">Instructions</div>
+      <div class="sync-steps">
+        <p><strong>Google Calendar</strong> — Other calendars (+) → From URL → paste link</p>
+        <p><strong>Apple Calendar</strong> — File → New Calendar Subscription → paste link</p>
+        <p><strong>iPhone / iPad</strong> — Settings → Calendar → Accounts → Add Account → Other → Add Subscribed Calendar</p>
+        <p><strong>Outlook</strong> — Add calendar → From internet → paste link</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const WORKER = 'https://bitter-waterfall-15bd.jeremiah202005.workers.dev';
+const ICAL_URL = 'https://calendar.google.com/calendar/ical/uksab.org_4d9g70mb4f9k61n0dlqa4ada68%40group.calendar.google.com/public/basic.ics';
+
+let events = [];
+let rsvps  = new Set(JSON.parse(localStorage.getItem('uk_rsvps') || '[]'));
+
+const saveRsvps = () => localStorage.setItem('uk_rsvps', JSON.stringify([...rsvps]));
+const today     = () => new Date().toISOString().slice(0, 10);
+const weekEnd   = () => { const d = new Date(); d.setDate(d.getDate() + 7); return d.toISOString().slice(0, 10); };
+
+function setStatus(type, msg) {
+  const el   = document.getElementById('status');
+  const icon = type === 'loading'
+    ? `<div class="spinner"></div>`
+    : `<div class="sdot" style="background:${type === 'ok' ? '#2d9e4f' : '#c0392b'}"></div>`;
+  el.innerHTML = icon + `<span>${msg}</span>`;
+}
+
+function parseICS(txt) {
+  const out = [];
+  for (const block of txt.split('BEGIN:VEVENT').slice(1)) {
+    const get = k => {
+      const m = block.match(new RegExp(k + '[^:]*:([\\s\\S]*?)(?=\\r?\\n[A-Z])', 'i'));
+      return m ? m[1].replace(/\r?\n[ \t]/g, '').trim() : '';
+    };
+    const raw = get('DTSTART');
+    if (!raw) continue;
+    const d = raw.replace(/[TZ].*/, '');
+    if (d.length < 8) continue;
+    const date = d.slice(0,4) + '-' + d.slice(4,6) + '-' + d.slice(6,8);
+    let time = '';
+    if (raw.includes('T')) {
+      const t = raw.replace(/.*T/, '').replace('Z', '');
+      let h = parseInt(t.slice(0, 2));
+      time = (h % 12 || 12) + ':' + t.slice(2, 4) + ' ' + (h >= 12 ? 'PM' : 'AM');
+    }
+    const clean = s => s.replace(/\\n/g,' ').replace(/\\,/g,',').replace(/\\/g,'').replace(/<[^>]+>/g,'').trim();
+    const uid   = get('UID') || Math.random().toString(36);
+    const title = clean(get('SUMMARY'));
+    if (!title) continue;
+    out.push({ uid, title, date, time, location: clean(get('LOCATION')), desc: clean(get('DESCRIPTION')), url: get('URL').trim() });
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+async function load(force = false) {
+  const cDate = localStorage.getItem('uk_cache_date');
+  const cData = localStorage.getItem('uk_cache');
+
+  if (!force && cDate === today() && cData) {
+    events = JSON.parse(cData);
+    setStatus('ok', `${events.length} events loaded (cached today) · uksab.org`);
+    render();
+    return;
+  }
+
+  setStatus('loading', 'Fetching live events from uksab.org via Cloudflare Worker…');
+
+  try {
+    const res = await fetch(WORKER, { cache: 'no-store' });
+    if (!res.ok) throw new Error('Worker returned HTTP ' + res.status);
+    const txt = await res.text();
+    if (!txt.includes('BEGIN:VCALENDAR')) throw new Error('Worker returned unexpected content — check it is deployed correctly');
+    events = parseICS(txt);
+    localStorage.setItem('uk_cache', JSON.stringify(events));
+    localStorage.setItem('uk_cache_date', today());
+    setStatus('ok', `${events.length} live events from uksab.org · auto-refreshes daily`);
+  } catch (err) {
+    if (cData) {
+      events = JSON.parse(cData);
+      setStatus('err', `Worker error: ${err.message} — showing ${events.length} cached events`);
+    } else {
+      setStatus('err', `Could not load events: ${err.message}`);
+      events = [];
+    }
+  }
+
+  render();
+}
+
+function fmtDate(d) {
+  const [y, m, day] = d.split('-');
+  return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1] + ' ' + (+day) + ', ' + y;
+}
+
+const clockSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`;
+const pinSvg   = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`;
+
+function card(e, i) {
+  const up   = e.date >= today();
+  const on   = rsvps.has(e.uid);
+  const safe = e.uid.replace(/['"<>]/g, '');
+  const titleHtml = e.url
+    ? `<a href="${e.url}" target="_blank" rel="noopener">${e.title}</a>`
+    : e.title;
+  return `<div class="card" style="animation-delay:${Math.min(i * 40, 400)}ms">
+    <div class="card-top">
+      <div class="card-title">${titleHtml}</div>
+      <span class="date-pill${up ? '' : ' past'}">${fmtDate(e.date)}</span>
+    </div>
+    <div class="card-meta">
+      ${e.time     ? `<span>${clockSvg}${e.time}</span>` : ''}
+      ${e.location ? `<span>${pinSvg}${e.location}</span>` : ''}
+    </div>
+    ${e.desc ? `<div class="card-desc">${e.desc.slice(0, 230)}${e.desc.length > 230 ? '…' : ''}</div>` : ''}
+    <div class="card-footer">
+      <span class="card-label">${up ? 'Upcoming' : 'Past event'}</span>
+      <button class="rsvp-btn${on ? ' on' : ''}" onclick="toggleRsvp('${safe}')">
+        ${on ? 'RSVPd ✓' : 'RSVP'}
+      </button>
+    </div>
+  </div>`;
+}
+
+function filtered() {
+  const q    = document.getElementById('q').value.toLowerCase();
+  const sort = document.getElementById('sort').value;
+  const when = document.getElementById('when').value;
+  let arr = events.filter(e => {
+    if (when === 'upcoming' && e.date < today()) return false;
+    if (when === 'week' && (e.date < today() || e.date > weekEnd())) return false;
+    if (q && ![e.title, e.desc, e.location].join(' ').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  if (sort === 'name') arr.sort((a, b) => a.title.localeCompare(b.title));
+  return arr;
+}
+
+function renderMetrics() {
+  const up = events.filter(e => e.date >= today()).length;
+  const wk = events.filter(e => e.date >= today() && e.date <= weekEnd()).length;
+  document.getElementById('metrics').innerHTML = `
+    <div class="metric"><div class="metric-label">Total events</div><div class="metric-value">${events.length}</div></div>
+    <div class="metric"><div class="metric-label">Upcoming</div><div class="metric-value">${up}</div></div>
+    <div class="metric"><div class="metric-label">This week</div><div class="metric-value">${wk}</div></div>
+    <div class="metric"><div class="metric-label">My RSVPs</div><div class="metric-value">${rsvps.size}</div></div>
+  `;
+}
+
+function render() {
+  renderMetrics();
+  const list = filtered();
+  document.getElementById('grid').innerHTML = list.length
+    ? list.map((e, i) => card(e, i)).join('')
+    : '<div class="empty">No events match your search</div>';
+  const mine = events.filter(e => rsvps.has(e.uid));
+  document.getElementById('rsvp-grid').innerHTML = mine.length
+    ? mine.map((e, i) => card(e, i)).join('')
+    : '<div class="empty">No RSVPs yet — browse events and hit RSVP</div>';
+}
+
+function toggleRsvp(uid) {
+  rsvps.has(uid) ? rsvps.delete(uid) : rsvps.add(uid);
+  saveRsvps();
+  render();
+}
+
+function tab(name) {
+  document.querySelectorAll('.tab').forEach((t, i) =>
+    t.className = 'tab' + (['browse','rsvps','sync'][i] === name ? ' active' : ''));
+  document.querySelectorAll('.view').forEach(v => v.className = 'view');
+  document.getElementById('view-' + name).className = 'view active';
+}
+
+function copyIcal() {
+  navigator.clipboard.writeText(ICAL_URL).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy link', 2000);
+  });
+}
+
+load();
+</script>
+</body>
+</html>
